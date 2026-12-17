@@ -13,7 +13,7 @@ import ApplyLyrics from "./Lyrics/Global/Applyer.ts";
 import { SpotifyPlayer } from "../components/Global/SpotifyPlayer.ts";
 import { getBackgroundMotionState } from "../components/DynamicBG/dynamicBackground.ts";
 import { ForceNextUp } from "../components/Utils/NextUp.ts";
-import { FindFallbackLyrics } from "./Lyrics/Fallback/sources.ts";
+import { FindFallbackLyrics, MoreSourcesFor } from "./Lyrics/Fallback/sources.ts";
 
 export function exposeToWindow() {
     const api = {
@@ -35,6 +35,11 @@ export function exposeToWindow() {
         },
         constants: {
             toaster: toast,
+        },
+        lyrics: {
+            // More lyrics sources for a track, cached: moreSources({ uri, title, artists, durationSec }).
+            moreSources: (track: { uri: string; title: string; artists: string[]; durationSec: number }) =>
+                MoreSourcesFor(track),
         },
         testing: {
             autoUpdate: {

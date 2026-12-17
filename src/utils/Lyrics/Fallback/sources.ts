@@ -319,3 +319,25 @@ export function WriteFallbackCache(uri: string, hit: FallbackHit | null): void {
     logger.warn("Could not cache fallback lyrics", error);
   }
 }
+
+// ── For other extensions ──────────────────────────────────────────────────────
+
+/**
+ * The extra sources' lyrics for a track, through the same cache the lyrics
+ * page uses, so a song looked up by either is not looked up again. Exposed as
+ * `window.SpicyLyrics.lyrics.moreSources` for extensions that show lyrics
+ * elsewhere. Resolves to `{ lyrics, source }` (a Line or Syllable payload) or
+ * null.
+ */
+export async function MoreSourcesFor(track: TrackInfo & { uri: string }): Promise<FallbackHit | null> {
+  if (!track?.uri || typeof track.title !== "string" || !Array.isArray(track.artists)) return null;
+  const cached = ReadFallbackCache(track.uri);
+  if (cached) return cached.hit;
+  const hit = await FindFallbackLyrics({
+    title: track.title,
+    artists: track.artists,
+    durationSec: Number(track.durationSec) || 0,
+  });
+  WriteFallbackCache(track.uri, hit);
+  return hit;
+}
