@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SimulateKaraoke, SimulateLineSyllables, SplitWords } from "../src/utils/Lyrics/SimulatedKaraoke.ts";
+import { ExtractFurigana, SimulateKaraoke, SimulateLineSyllables, SplitWords } from "../src/utils/Lyrics/SimulatedKaraoke.ts";
 
 const texts = (s: { Text: string }[]) => s.map((x) => x.Text);
 
@@ -74,5 +74,79 @@ describe("SimulateKaraoke", () => {
     expect(out.Content[0].OppositeAligned).toBe(true);
     expect(out.Content[0].Lead.StartTime).toBe(1);
     expect(texts(out.Content[0].Lead.Syllables)).toEqual(["one", "two"]);
+  });
+});
+
+describe("ExtractFurigana", () => {
+  test("a reading after kanji with kana endings reads the kanji only", () => {
+    const { text, furigana } = ExtractFurigana("喜怒哀楽を彩る（いろどる）");
+    expect(text).toBe("喜怒哀楽を彩る");
+    expect(furigana).toEqual([{ start: 5, end: 6, reading: "いろど" }]);
+  });
+
+  test("a reading after kanji alone", () => {
+    const { text, furigana } = ExtractFurigana("秘めた街の想（そう）");
+    expect(text).toBe("秘めた街の想");
+    expect(furigana).toEqual([{ start: 5, end: 6, reading: "そう" }]);
+  });
+
+  test("kanji runs split by kana share the reading", () => {
+    const { text, furigana } = ExtractFurigana("取り出す(とりだす)");
+    expect(text).toBe("取り出す");
+    expect(furigana).toEqual([
+      { start: 0, end: 1, reading: "と" },
+      { start: 2, end: 3, reading: "だ" },
+    ]);
+  });
+
+  test("brackets that read nothing stay", () => {
+    expect(ExtractFurigana("ラララ（ラララ）").text).toBe("ラララ（ラララ）");
+    expect(ExtractFurigana("彩る （いろどる）").text).toBe("彩る （いろどる）");
+    expect(ExtractFurigana("君が (oh)").text).toBe("君が (oh)");
+    expect(ExtractFurigana("彩る（あおい）").text).toBe("彩る（あおい）");
+  });
+});
+
+describe("SimulateLineSyllables with readings", () => {
+  test("the reading sits on its kanji and the romanization loses the copy", () => {
+    const syllables = SimulateLineSyllables({
+      StartTime: 10,
+      EndTime: 14,
+      Text: "喜怒哀楽を彩る（いろどる）",
+      TransliteratedText: "Kidoairaku wo irodoru(irodoru)",
+    });
+    expect(syllables.map((s) => s.Text).join("")).toBe("喜怒哀楽を彩る");
+    const kanji = syllables.find((s) => s.Text === "彩");
+    expect(kanji?.Furigana).toBe("いろど");
+    expect(kanji?.IsPartOfWord).toBe(true);
+    expect(syllables.map((s) => s.TransliteratedText).join(" ").replace(/\s+/g, " ").trim()).toBe(
+      "Kidoairaku wo irodoru"
+    );
+    expect(syllables[0].StartTime).toBe(10);
+    expect(syllables[syllables.length - 1].EndTime).toBe(14);
+    for (let i = 1; i < syllables.length; i++) expect(syllables[i].StartTime).toBeCloseTo(syllables[i - 1].EndTime);
+  });
+});
+
+describe("ExtractFurigana with dictionary readings", () => {
+  // 肌|掠め|た, as the dictionary splits and reads it.
+  const readWords = () => [
+    { start: 0, surface: "肌", reading: "ハダ" },
+    { start: 1, surface: "掠め", reading: "カスメ" },
+    { start: 3, surface: "た", reading: "タ" },
+    { start: 4, surface: "（", reading: "" },
+    { start: 5, surface: "かすめ", reading: "カスメ" },
+    { start: 8, surface: "た", reading: "タ" },
+    { start: 9, surface: "）", reading: "" },
+  ];
+
+  test("the reading goes on the word the dictionary reads that way", () => {
+    expect(ExtractFurigana("肌掠めた（かすめた）", readWords).furigana).toEqual([
+      { start: 1, end: 2, reading: "かす" },
+    ]);
+  });
+
+  test("without the dictionary the whole kanji run gets it", () => {
+    expect(ExtractFurigana("肌掠めた（かすめた）").furigana).toEqual([{ start: 0, end: 2, reading: "かす" }]);
   });
 });

@@ -1598,3 +1598,30 @@
     opacity 0.4s linear,
     --SLR_SungAlpha 0.3s cubic-bezier(0.33, 0, 0.2, 1) !important;
 }
+
+/* A kanji word's reading, written above it (from 彩る（いろどる） in the lyrics).
+   The word's own text is filled through background-clip, so the reading gets a
+   fill of its own; it dims with the word. */
+.LyricsContent .line.HasFurigana {
+  padding-top: calc(var(--DefaultLyricsSize, 1em) * 0.3);
+}
+
+.LyricsContent .line .word[data-furigana],
+.LyricsContent .line [data-furigana] {
+  position: relative;
+}
+
+.LyricsContent .line [data-furigana]::before {
+  content: attr(data-furigana);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, 15%);
+  font-size: 0.42em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  color: rgba(255, 255, 255, 0.85);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.85);
+  background: none;
+}

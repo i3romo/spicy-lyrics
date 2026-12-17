@@ -14,6 +14,8 @@ import { SpotifyPlayer } from "../components/Global/SpotifyPlayer.ts";
 import { getBackgroundMotionState } from "../components/DynamicBG/dynamicBackground.ts";
 import { ForceNextUp } from "../components/Utils/NextUp.ts";
 import { FindFallbackLyrics, MoreSourcesFor } from "./Lyrics/Fallback/sources.ts";
+import { ExtractFurigana } from "./Lyrics/SimulatedKaraoke.ts";
+import { readWords } from "./Lyrics/KuromojiAnalyzer.ts";
 
 export function exposeToWindow() {
     const api = {
@@ -42,6 +44,8 @@ export function exposeToWindow() {
                 MoreSourcesFor(track),
         },
         testing: {
+            // Readings taken out of a line of lyrics: furigana("彩る（いろどる）").
+            furigana: (text: string) => ExtractFurigana(text, readWords),
             autoUpdate: {
                 triggerFakeUpdate: triggerSpicyLyricsFakeUpdate,
                 showUpdatedDialog: (fromVersion: string, toVersion: string) => showUpdatedDialog(fromVersion, toVersion),

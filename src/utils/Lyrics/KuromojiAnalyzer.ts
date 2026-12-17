@@ -36,6 +36,21 @@ export const init = (): Promise<void> => {
 /** Whether the tokenizer is ready to use right now. */
 export const isReady = (): boolean => Analyzer !== undefined;
 
+/**
+ * The line's words with their readings (katakana, "" when unknown), or null
+ * while the dictionary is still loading. Synchronous, for the renderer.
+ */
+export const readWords = (text: string): { start: number; surface: string; reading: string }[] | null => {
+  if (Analyzer === undefined) return null;
+  let start = 0;
+  return (Analyzer.tokenize(text) as any[]).map((token) => {
+    const surface: string = token.surface_form;
+    const word = { start, surface, reading: typeof token.reading === "string" && token.reading !== "*" ? token.reading : "" };
+    start += surface.length;
+    return word;
+  });
+};
+
 export const parse = (text = ""): Promise<any> => {
   if (text.trim() === "" || Analyzer === undefined) {
     return Promise.resolve([]);

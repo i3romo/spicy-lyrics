@@ -30,6 +30,7 @@ import { SpotifyPlayer } from "../../../components/Global/SpotifyPlayer.ts";
 import { HideLyricsSkeleton, IsLyricsSkeletonEnabled, PaintLyricsSkeleton } from "../LyricsSkeleton.ts";
 import { ClientCheckYield } from "../../ClientCheck/index.ts";
 import { SimulateKaraoke } from "../SimulatedKaraoke.ts";
+import { readWords } from "../KuromojiAnalyzer.ts";
 import { UsesSimulatedKaraoke } from "../SimulatedKaraokeFlag.ts";
 
 /**
@@ -175,7 +176,7 @@ export default async function ApplyLyrics(lyricsContent: FetchLyricsResult): Pro
     ApplySyllableLyrics(lyrics as any, romanize);
   } else if (UsesSimulatedKaraoke(lyrics)) {
     $currentLyricsType.set("Syllable");
-    ApplySyllableLyrics(SimulateKaraoke(lyrics), romanize);
+    ApplySyllableLyrics(SimulateKaraoke(lyrics, readWords), romanize);
   } else if (lyrics.Type === "Line") {
     ApplyLineLyrics(lyrics as any, romanize);
   } else if (lyrics.Type === "Static") {

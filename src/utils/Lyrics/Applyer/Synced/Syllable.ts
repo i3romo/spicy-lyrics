@@ -50,6 +50,8 @@ interface SyllableData {
   EndTime: number;
   IsPartOfWord?: boolean;
   TransliteratedIsPartOfWord?: boolean;
+  // The kana reading shown above the syllable's kanji.
+  Furigana?: string;
   // A word joined from syllables keeps them here.
   Parts?: SyllableData[];
 }
@@ -428,6 +430,12 @@ export function ApplySyllableLyrics(data: LyricsData, UseRomanized: boolean = fa
         } else {
           console.warn("Syllables.Lead is undefined for CurrentLineLyricsObject");
         }
+      }
+
+      // Only over the kanji it reads, not over their romanization.
+      if (lead.Furigana && leadRenderText === StripZeroWidth(lead.Text)) {
+        word.dataset.furigana = lead.Furigana;
+        lineElem.classList.add("HasFurigana");
       }
 
       const prevPartOfWord = iL > 0 && PickPartOfWord(aL[iL - 1], ShowRomanized);
