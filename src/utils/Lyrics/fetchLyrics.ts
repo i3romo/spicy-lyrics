@@ -20,6 +20,9 @@ import { getRemoteConfig } from "../remoteConfig.ts";
 import { EnsureWinterTrack, GetWinterTrackQuery, TakeWinterTrack } from "../../components/DynamicBG/Seasonal/WinterTracks.ts";
 import { ClearPinnedCredits } from "./Applyer/Credits/PinnedCredits.ts";
 import { RenderedLyricsType } from "./SimulatedKaraokeFlag.ts";
+import { FindFallbackLyrics, ReadFallbackCache, WriteFallbackCache } from "./Fallback/sources.ts";
+import type { TrackInfo } from "./Fallback/parse.ts";
+import { isExperimentEnabled } from "../experiments.ts";
 import { ClientCheckFetchDone, ClientCheckHeldMs, ClientCheckNudge, ClientCheckRemount, IsClientCheckEnabled, IsClientCheckRecheck, NoteClientCheckCleared, NoteClientCheckDenied, WaitForClientCheck } from "../ClientCheck/index.ts";
 
 const lyricsLogger = new Logger("Lyrics Pipeline");
@@ -116,7 +119,7 @@ const lyricsBytes = (result: { data: any; format: string }) =>
 
 export type LyricsAnswer = {
   uri: string;
-  from: "already loaded" | "Local DB" | "cache" | "API";
+  from: "already loaded" | "Local DB" | "cache" | "API" | "more sources";
   startedAt?: number;
   /** When the lyrics were ready to render. */
   readyAt?: number;
@@ -241,7 +244,8 @@ async function fetchLyricsFor(uri: string): Promise<FetchLyricsResult> {
   $currentlyFetching.set(true);
 
   try {
-    const result = await runFetchLyrics(uri);
+    let result = await runFetchLyrics(uri);
+    if (result && latestRequestedUri === uri) result = await upgradeFromMoreSources(uri, result);
     // Lyrics from the API carried the winter question already; anything else asks it alone.
     // No result means nothing was looked up (no lyrics page open, or skipped past), so nothing asks.
     if (result && latestRequestedUri === uri) void EnsureWinterTrack(uri);
@@ -257,6 +261,63 @@ async function fetchLyricsFor(uri: string): Promise<FetchLyricsResult> {
     }
     ClientCheckFetchDone(uri);
   }
+}
+
+// The playing track's title, artists and length, when `uri` is the playing track.
+function playingTrackInfo(uri: string): TrackInfo | null {
+  const item = (Spicetify.Player.data as any)?.item;
+  if (!item || item.uri !== uri || typeof item.name !== "string") return null;
+  const durationMs = item.duration?.milliseconds ?? Spicetify.Player.getDuration?.() ?? 0;
+  return {
+    title: item.name,
+    artists: (item.artists ?? []).map((a: any) => a?.name).filter((n: unknown) => typeof n === "string"),
+    durationSec: durationMs / 1000,
+  };
+}
+
+/**
+ * When Spicy Lyrics has no timed lyrics for a song (none at all, or Static
+ * only), asks the extra lyrics sources (see Fallback/sources.ts) and answers
+ * with theirs instead. Their answer, a miss included, is kept on this device
+ * so a song isn't looked up on every play.
+ */
+async function upgradeFromMoreSources(
+  uri: string,
+  result: [object | string, number]
+): Promise<[object | string, number]> {
+  if (!isExperimentEnabled("moreLyricsSources")) return result;
+  const [descriptor, status] = result;
+  const original = descriptor as any;
+  const isStatic = status === 200 && typeof descriptor === "object" && original?.Type === "Static";
+  if (!isStatic && descriptor !== "lyrics-not-found") return result;
+
+  const track = playingTrackInfo(uri);
+  if (!track) return result;
+
+  const startedAt = performance.now();
+  let entry = ReadFallbackCache(uri);
+  if (!entry) {
+    if (!navigator.onLine) return result;
+    const hit = await FindFallbackLyrics(track).catch((error) => {
+      lyricsLogger.warn("More sources lookup failed", error);
+      return null;
+    });
+    entry = { at: Date.now(), hit };
+    WriteFallbackCache(uri, hit);
+  }
+  if (!entry.hit || isStaleFetch(uri)) return result;
+
+  const lyrics = { ...structuredClone(entry.hit.lyrics), source: entry.hit.source, uri };
+  if (isStatic && Array.isArray(original.SongWriters) && !lyrics.SongWriters) {
+    lyrics.SongWriters = original.SongWriters;
+  }
+  await ProcessLyrics(lyrics);
+  if (IsEmptyLyrics(lyrics) || isStaleFetch(uri)) return result;
+
+  lastAnswer = { uri, from: "more sources", startedAt, readyAt: performance.now() };
+  $currentLyricsData.set(JSON.stringify(lyrics));
+  presentLyrics(lyrics);
+  return [{ ...lyrics, fromCache: false }, 200];
 }
 
 async function runFetchLyrics(uri: string): Promise<[object | string, number] | null> {

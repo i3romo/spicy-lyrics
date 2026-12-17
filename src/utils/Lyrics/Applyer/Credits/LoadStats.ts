@@ -116,6 +116,9 @@ function collect(answer: LyricsAnswer): Stats | null {
       steps: [{ key: "local", label: "This read", ms: total }],
     };
   }
+  if (answer.from === "more sources") {
+    return { ...base, source: "More lyrics sources", steps: [{ key: "trip", label: "Lookup", ms: total }] };
+  }
   if (answer.from === "Local DB") {
     return { ...base, source: "Local DB", steps: [{ key: "local", label: "Read from Local DB", ms: total }] };
   }

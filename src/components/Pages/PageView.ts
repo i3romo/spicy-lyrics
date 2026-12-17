@@ -1021,6 +1021,7 @@ $minimalLyricsMode.listen((v) => {
 $syllableMerge.listen(rebuildLyrics);
 $syllablePace.listen(rebuildLyrics);
 $experiment("simulatedKaraoke").listen(rebuildLyrics);
+$experiment("moreLyricsSources").listen(rebuildLyrics);
 // Rows under each line are built with romanization off too, so the toggle can
 // open them in place; switching to or from them always renders again.
 $romanizationDisplay.listen(rebuildLyrics);

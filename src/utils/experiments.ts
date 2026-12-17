@@ -250,6 +250,14 @@ export const EXPERIMENTS = [
     pageClass: "Exp_LoadStats",
   },
   {
+    id: "moreLyricsSources",
+    category: "lyrics",
+    label: "More Lyrics Sources",
+    description:
+      "When Spicy Lyrics has no timed lyrics for a song, they are looked up on AMLL TTML DB, NetEase Cloud Music, QQ Music and LRCLIB, which are sent the song's title, artist and length. Word-timed lyrics are picked first. Disable to only use Spicy Lyrics.",
+    default: true,
+  },
+  {
     id: "simulatedKaraoke",
     category: "lyrics",
     label: "Simulated Karaoke",

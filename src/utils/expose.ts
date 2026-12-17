@@ -13,6 +13,7 @@ import ApplyLyrics from "./Lyrics/Global/Applyer.ts";
 import { SpotifyPlayer } from "../components/Global/SpotifyPlayer.ts";
 import { getBackgroundMotionState } from "../components/DynamicBG/dynamicBackground.ts";
 import { ForceNextUp } from "../components/Utils/NextUp.ts";
+import { FindFallbackLyrics } from "./Lyrics/Fallback/sources.ts";
 
 export function exposeToWindow() {
     const api = {
@@ -47,6 +48,11 @@ export function exposeToWindow() {
             // Paint a notice over the current track, e.g. showLyricsNotice("status-not-200", 500).
             showLyricsNotice: (descriptor: string, status: number = 0) =>
                 ApplyLyrics([descriptor, status, SpotifyPlayer.GetUri()]),
+            // Look a song up on the extra lyrics sources without the cache, e.g.
+            // moreSources({ title, artists: ["..."], durationSec: 218 }), or one source by
+            // name: moreSources(track, "QQ Music").
+            moreSources: (track: { title: string; artists: string[]; durationSec: number }, only?: string) =>
+                FindFallbackLyrics(track, only),
         },
         request: {
             QueryAPI: {

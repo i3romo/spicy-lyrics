@@ -6,6 +6,11 @@ export const ProviderMap = {
     "spl": "Spicy Lyrics",
     "ldb": "Local DB",
     "uns": "Unison",
+    // Extra sources (Fallback/sources.ts). None of these codes contains one above.
+    "ttml-db": "AMLL TTML DB",
+    "ncm": "NetEase Cloud Music",
+    "qqm": "QQ Music",
+    "lrclib": "LRCLIB",
 } as const;
 
 // `url` carries a utm_source so the source can tell visits that came from here.
