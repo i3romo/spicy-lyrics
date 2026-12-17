@@ -218,6 +218,8 @@ export function ApplySyllableLyrics(data: LyricsData, UseRomanized: boolean = fa
   );
 
   LyricsContainer.setAttribute("data-lyrics-type", "Syllable");
+  // Word timing estimated from line timing (see SimulatedKaraoke.ts).
+  LyricsContainer.toggleAttribute("data-simulated-karaoke", (data as any).SimulatedKaraoke === true);
 
   ClearLyricsContentArrays();
   ClearScrollSimplebar();

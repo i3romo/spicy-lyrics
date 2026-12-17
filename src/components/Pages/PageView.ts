@@ -75,6 +75,7 @@ import Logger from "../../utils/Logger.ts";
 import { setStockPlaybarPage } from "../../utils/themeMatcher.ts";
 import { CreateTextScroller, type TextScroller } from "../../utils/TextScroller.ts";
 import {
+  $experiment,
   ApplyExperimentClasses,
   isExperimentEnabled,
   onExperimentChange,
@@ -1019,6 +1020,7 @@ $minimalLyricsMode.listen((v) => {
 
 $syllableMerge.listen(rebuildLyrics);
 $syllablePace.listen(rebuildLyrics);
+$experiment("simulatedKaraoke").listen(rebuildLyrics);
 // Rows under each line are built with romanization off too, so the toggle can
 // open them in place; switching to or from them always renders again.
 $romanizationDisplay.listen(rebuildLyrics);

@@ -19,6 +19,7 @@ import { onExperimentChange } from "../experiments.ts";
 import { getRemoteConfig } from "../remoteConfig.ts";
 import { EnsureWinterTrack, GetWinterTrackQuery, TakeWinterTrack } from "../../components/DynamicBG/Seasonal/WinterTracks.ts";
 import { ClearPinnedCredits } from "./Applyer/Credits/PinnedCredits.ts";
+import { RenderedLyricsType } from "./SimulatedKaraokeFlag.ts";
 import { ClientCheckFetchDone, ClientCheckHeldMs, ClientCheckNudge, ClientCheckRemount, IsClientCheckEnabled, IsClientCheckRecheck, NoteClientCheckCleared, NoteClientCheckDenied, WaitForClientCheck } from "../ClientCheck/index.ts";
 
 const lyricsLogger = new Logger("Lyrics Pipeline");
@@ -53,7 +54,7 @@ function presentLyrics(lyricsData: any): void {
   LyricsQueueRetry.NotifyResolved(lyricsData?.uri);
   setRomanizationClass(lyricsData?.HasTransliterations);
   HideLoaderContainer();
-  $currentLyricsType.set(lyricsData.Type);
+  $currentLyricsType.set(RenderedLyricsType(lyricsData));
   SetShownNotice(null);
   SyncNoLyricsLayout();
   PageView.AppendViewControls(true);

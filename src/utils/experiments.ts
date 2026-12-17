@@ -249,6 +249,14 @@ export const EXPERIMENTS = [
     default: true,
     pageClass: "Exp_LoadStats",
   },
+  {
+    id: "simulatedKaraoke",
+    category: "lyrics",
+    label: "Simulated Karaoke",
+    description:
+      "Lyrics that are only timed by line light up word by word, like word-timed lyrics. Each line's time is shared out between its words by how many letters they have, so the timing is an estimate. Disable to light up the whole line at once.",
+    default: true,
+  },
 ] as const satisfies readonly Experiment[];
 
 /** A registry entry, narrowed to its literal `id`. */

@@ -29,6 +29,8 @@ import { CleanUpLoadStats } from "../Applyer/Credits/LoadStats.ts";
 import { SpotifyPlayer } from "../../../components/Global/SpotifyPlayer.ts";
 import { HideLyricsSkeleton, IsLyricsSkeletonEnabled, PaintLyricsSkeleton } from "../LyricsSkeleton.ts";
 import { ClientCheckYield } from "../../ClientCheck/index.ts";
+import { SimulateKaraoke } from "../SimulatedKaraoke.ts";
+import { UsesSimulatedKaraoke } from "../SimulatedKaraokeFlag.ts";
 
 /**
  * Union type for all lyrics data types
@@ -171,6 +173,9 @@ export default async function ApplyLyrics(lyricsContent: FetchLyricsResult): Pro
 
   if (lyrics.Type === "Syllable") {
     ApplySyllableLyrics(lyrics as any, romanize);
+  } else if (UsesSimulatedKaraoke(lyrics)) {
+    $currentLyricsType.set("Syllable");
+    ApplySyllableLyrics(SimulateKaraoke(lyrics), romanize);
   } else if (lyrics.Type === "Line") {
     ApplyLineLyrics(lyrics as any, romanize);
   } else if (lyrics.Type === "Static") {
